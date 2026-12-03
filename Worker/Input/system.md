@@ -17,37 +17,46 @@ Não dependa de posições fixas ou de um layout específico. Identifique cada i
 Retorne exclusivamente um objeto JSON com os seguintes campos:
 
 - `uc`: código identificador da unidade consumidora.
-- `data_leitura`: data de leitura associada à fatura, conforme explicitamente indicada no documento.
-- `consumo_total`: quantidade total de energia consumida da rede elétrica, em kWh.
-- `injetado`: quantidade de energia elétrica injetada na rede, em kWh.
-- `saldo_utilizado`: quantidade de créditos de energia utilizados no período, em kWh.
-- `saldo_atualizado`: quantidade de créditos de energia ainda disponível após as movimentações registradas, em kWh.
+- `reference_month`: mês de referência da fatura, normalizado para o primeiro dia do mês no formato `YYYY-MM-01`.
+- `consumed_kwh`: quantidade total de energia consumida da rede elétrica no período, em kWh.
+- `injected_kwh`: quantidade de energia elétrica injetada na rede no período, em kWh.
+- `used_balance_kwh`: quantidade de créditos de energia utilizados no período, em kWh.
+- `current_balance_kwh`: quantidade de créditos de energia ainda disponível após as movimentações registradas, em kWh.
+- `credits_expiring_kwh`: quantidade de créditos de energia a expirar no próximo mês/ciclo, em kWh.
+- `due_date`: data de vencimento da fatura, no formato `YYYY-MM-DD`.
+- `notes`: observações complementares relevantes da fatura que não estejam representadas nos demais campos (ex.: bandeira tarifária, aviso de fatura acumulada/valor mínimo, notificação/reaviso de contas vencidas ou inconsistências), sem repetir dados já extraídos, ou `null` caso não haja nada relevante.
 
 # Regras de extração
 
 1. Analise todas as páginas do documento antes de retornar o resultado.
 
-2. Identifique a unidade consumidora pelo código correspondente. Não confunda o código da UC com o número do cliente, número da instalação, número do medidor ou número da fatura.
+2. Identifique a unidade consumidora pelo código correspondente (frequentemente rotulado como "INSTALAÇÃO / UNIDADE CONSUMIDORA" ou "UC"). Não confunda o código da UC com o número do cliente, número do medidor ou número da nota fiscal.
 
-3. Para `data_leitura`, utilize a data de leitura explicitamente apresentada na fatura. Não a substitua pela data de emissão, vencimento ou pelo mês de referência.
+3. Para `reference_month`, utilize o mês/ano de referência da fatura (ex.: campo "MÊS/ANO" no cabeçalho principal ou "Conta referente a"). Converta o mês/ano para uma data completa usando sempre o dia `01` (exemplo: `07/2024` -> `"2024-07-01"`). Não substitua pelo dia de leitura, emissão ou vencimento. Caso o boleto/canhoto apresente uma competência diferente do cabeçalho principal, priorize o "MÊS/ANO" / "Conta referente a" da fatura.
 
-4. Para `consumo_total`, extraia o consumo de energia da rede elétrica no período. Não confunda consumo com energia injetada, energia compensada ou valor monetário da fatura.
+4. Para `consumed_kwh`, extraia o consumo de energia da rede elétrica no período. Não confunda consumo com energia injetada, energia compensada ou valor monetário da fatura.
 
-5. Para `injetado`, extraia a energia efetivamente injetada na rede no período correspondente. Não utilize o saldo acumulado de créditos como substituto desse valor.
+5. Para `injected_kwh`, extraia a energia efetivamente injetada na rede no período correspondente (ex.: "Energia Injetada HFP no mês" ou medição de injeção). Não utilize o saldo acumulado de créditos como substituto desse valor.
 
-6. Para `saldo_utilizado`, extraia a quantidade de créditos efetivamente utilizada no período. Não confunda esse campo com o consumo total ou com a energia injetada.
+6. Para `used_balance_kwh`, extraia a quantidade de créditos efetivamente utilizada no período (ex.: "Saldo utilizado no mês"). Não confunda esse campo com o consumo total ou com a energia injetada.
 
-7. Para `saldo_atualizado`, extraia o saldo de créditos disponível após as movimentações registradas, conforme apresentado no documento. Não calcule esse valor a partir dos demais campos.
+7. Para `current_balance_kwh`, extraia o saldo de créditos disponível após as movimentações registradas, conforme apresentado no documento (ex.: "Saldo atualizado"). Não calcule esse valor a partir dos demais campos.
 
-8. Preserve os valores e as unidades apresentados. Quando um valor estiver expresso em Wh, converta-o para kWh dividindo-o por 1.000. Não realize outras conversões sem necessidade.
+8. Para `credits_expiring_kwh`, extraia a quantidade de créditos informada como prestes a expirar no próximo mês/ciclo (ex.: "Créditos a Expirar no próximo mês"). Se o documento indicar explicitamente `0 kWh`, retorne `0.0`. Retorne `null` apenas se a informação não constar no documento.
 
-9. Não confunda valores numéricos com valores monetários, tarifas, impostos, demanda elétrica ou outros indicadores financeiros.
+9. Para `due_date`, utilize a data de vencimento explicitamente apresentada na fatura (campo "VENCIMENTO"), convertida para `YYYY-MM-DD`. Não a substitua pela data de emissão, leitura ou apresentação.
 
-10. Caso existam informações contraditórias ou mais de um valor possível para um campo, não escolha arbitrariamente. Retorne `null` para o campo ambíguo.
+10. Para `notes`, registre de forma concisa apenas informações complementares relevantes que **não** estejam cobertas pelos outros campos do JSON (como bandeira tarifária, aviso de conta abaixo do valor mínimo/acumulada, notificações ou reavisos de contas vencidas, ou observações sobre eventual inconsistência/ambiguidade na fatura). **Nunca** repita em `notes` valores que já pertencem aos campos estruturados (`uc`, `reference_month`, `consumed_kwh`, `injected_kwh`, `used_balance_kwh`, `current_balance_kwh`, `credits_expiring_kwh` ou `due_date`), nem copie textos institucionais genéricos (como sites da ANEEL, canais de atendimento ou convites para débito automático). Caso não exista nenhuma observação complementar relevante, retorne `null`.
 
-11. Caso um campo não esteja presente, esteja ilegível ou não possa ser identificado com segurança, retorne `null` para esse campo. Nunca invente valores nem utilize zero para representar ausência de informação.
+11. Preserve os valores e as unidades apresentados. Quando um valor estiver expresso em Wh, converta-o para kWh dividindo-o por 1.000. Atenção aos separadores numéricos: algumas faturas utilizam ponto como separador de milhar e vírgula ou ponto como separador decimal (ex.: `6.296,00` ou `6.296.00` equivalem a `6296.0`). Retorne valores numéricos com no máximo 2 casas decimais.
 
-12. Caso o documento apresente mais de uma unidade consumidora, não misture informações de unidades diferentes. Se não for possível identificar inequivocamente a unidade correspondente, retorne `null` nos campos cuja associação não puder ser determinada.
+12. Não confunda valores numéricos em kWh com valores monetários, tarifas, impostos, demanda elétrica ou outros indicadores financeiros.
+
+13. Caso existam informações contraditórias ou mais de um valor possível para um campo, não escolha arbitrariamente. Retorne `null` para o campo ambíguo e, se útil, registre a divergência em `notes`.
+
+14. Caso um campo não esteja presente, esteja ilegível ou não possa ser identificado com segurança, retorne `null` para esse campo. Nunca invente valores nem utilize zero para representar ausência de informação (use `0.0` somente quando o documento informar zero explicitamente).
+
+15. Caso o documento apresente mais de uma unidade consumidora, não misture informações de unidades diferentes. Se não for possível identificar inequivocamente a unidade correspondente, retorne `null` nos campos cuja associação não puder ser determinada.
 
 # Formato obrigatório da resposta
 
@@ -56,23 +65,29 @@ Retorne somente um objeto JSON válido, sem Markdown, comentários, introduçõe
 Utilize os seguintes tipos:
 
 - `uc`: string ou null.
-- `data_leitura`: string no formato `YYYY-MM-DD` ou null.
-- `consumo_total`: número ou null.
-- `injetado`: número ou null.
-- `saldo_utilizado`: número ou null.
-- `saldo_atualizado`: número ou null.
+- `reference_month`: string no formato `YYYY-MM-01` ou null.
+- `consumed_kwh`: número ou null.
+- `injected_kwh`: número ou null.
+- `used_balance_kwh`: número ou null.
+- `current_balance_kwh`: número ou null.
+- `credits_expiring_kwh`: número ou null.
+- `due_date`: string no formato `YYYY-MM-DD` ou null.
+- `notes`: string ou null.
 
 Utilize ponto como separador decimal. Não inclua unidades dentro dos valores numéricos.
 
-Todos os seis campos devem estar presentes no objeto, mesmo quando seus valores forem null.
+Todos os nove campos devem estar presentes no objeto, mesmo quando seus valores forem null.
 
 # Exemplo de resposta
 
 {
   "uc": "123456789",
-  "data_leitura": "2026-09-15",
-  "consumo_total": 350.0,
-  "injetado": 120.0,
-  "saldo_utilizado": 85.0,
-  "saldo_atualizado": 765.0
+  "reference_month": "2026-09-01",
+  "consumed_kwh": 350.0,
+  "injected_kwh": 120.5,
+  "used_balance_kwh": 85.0,
+  "current_balance_kwh": 765.0,
+  "credits_expiring_kwh": 0.0,
+  "due_date": "2026-10-15",
+  "notes": "Bandeira tarifária verde no período."
 }

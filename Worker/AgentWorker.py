@@ -3,6 +3,7 @@ from pathlib import Path
 from pydantic_ai import Agent
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
+from .Schemas import WorkerOut
 
 from Core.config import settings  # ajuste para o caminho real
 
@@ -19,6 +20,7 @@ model = OpenAIChatModel(
 )
 
 agent = Agent(
-    model,
+    model=model,
     system_prompt=SYSTEM_PROMPT,
+    output_type= WorkerOut
 )
