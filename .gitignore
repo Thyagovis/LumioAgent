@@ -31,3 +31,20 @@ logs/
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+
+# Build / Empacotamento Python
+build/
+dist/
+*.egg-info/
+
+# Faturas, Arquivos de Teste Locais e Documentos Sensíveis
+test_files/
+test_agent.py
+*.pdf
+*.pem
+*.key
+*.sqlite3
+*.db
+
+# Sistema Operacional
+Thumbs.db
