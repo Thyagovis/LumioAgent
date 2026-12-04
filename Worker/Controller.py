@@ -1,5 +1,10 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException
-from Exceptions.InvoiceExecptions import UnsupportedFileTypeError, FileTooLargeError, InvalidFileError
+from Exceptions.InvoiceExecptions import (
+    UnsupportedFileTypeError,
+    FileTooLargeError,
+    InvalidFileError,
+    InvalidContentError,
+)
 from .Services import AgentServices
 from .Schemas import WorkerOut
 
@@ -18,3 +23,6 @@ async def extract(file : UploadFile(...) = File(...)):
 
     except InvalidFileError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+    except InvalidContentError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))

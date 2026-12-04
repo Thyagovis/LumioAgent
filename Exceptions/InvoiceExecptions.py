@@ -9,3 +9,6 @@ class FileTooLargeError(InvoiceError):
 
 class InvalidFileError(InvoiceError):
     pass
+
+class InvalidContentError(InvoiceError):
+    pass
