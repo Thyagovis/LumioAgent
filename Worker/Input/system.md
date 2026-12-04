@@ -24,7 +24,7 @@ Retorne exclusivamente um objeto JSON com os seguintes campos:
 - `current_balance_kwh`: quantidade de créditos de energia ainda disponível após as movimentações registradas, em kWh.
 - `credits_expiring_kwh`: quantidade de créditos de energia a expirar no próximo mês/ciclo, em kWh.
 - `due_date`: data de vencimento da fatura, no formato `YYYY-MM-DD`.
-- `notes`: observações complementares relevantes da fatura que não estejam representadas nos demais campos (ex.: bandeira tarifária, aviso de fatura acumulada/valor mínimo, notificação/reaviso de contas vencidas ou inconsistências), sem repetir dados já extraídos, ou `null` caso não haja nada relevante.
+- `notes`: apenas avisos factuais explicitamente presentes na fatura que não estejam representados nos demais campos (ex.: bandeira tarifária, aviso de fatura abaixo do valor mínimo/acumulada, reclassificação cadastral ou notificação/reaviso de contas vencidas), sem repetir dados já extraídos e sem opiniões ou interpretações; ou `null` caso não haja nada relevante.
 
 # Regras de extração
 
@@ -46,7 +46,11 @@ Retorne exclusivamente um objeto JSON com os seguintes campos:
 
 9. Para `due_date`, utilize a data de vencimento explicitamente apresentada na fatura (campo "VENCIMENTO"), convertida para `YYYY-MM-DD`. Não a substitua pela data de emissão, leitura ou apresentação.
 
-10. Para `notes`, registre de forma concisa apenas informações complementares relevantes que **não** estejam cobertas pelos outros campos do JSON (como bandeira tarifária, aviso de conta abaixo do valor mínimo/acumulada, notificações ou reavisos de contas vencidas, ou observações sobre eventual inconsistência/ambiguidade na fatura). **Nunca** repita em `notes` valores que já pertencem aos campos estruturados (`uc`, `reference_month`, `consumed_kwh`, `injected_kwh`, `used_balance_kwh`, `current_balance_kwh`, `credits_expiring_kwh` ou `due_date`), nem copie textos institucionais genéricos (como sites da ANEEL, canais de atendimento ou convites para débito automático). Caso não exista nenhuma observação complementar relevante, retorne `null`.
+10. Para `notes`, registre de forma estritamente factual e concisa apenas avisos explicitamente escritos no documento que **não** estejam cobertos pelos outros campos do JSON (como bandeira tarifária, aviso de conta abaixo do valor mínimo/acumulada, reclassificação cadastral ou notificações/reavisos de contas vencidas).
+   - **Proibido incluir opiniões, interpretações, suposições ou julgamentos** (ex.: nunca afirmar que um valor "parece atípico", "elevado", "baixo", "incomum" ou comentar a plausibilidade de medições).
+   - **Proibido repetir ou comentar** valores que já pertencem aos campos estruturados (`uc`, `reference_month`, `consumed_kwh`, `injected_kwh`, `used_balance_kwh`, `current_balance_kwh`, `credits_expiring_kwh` ou `due_date`).
+   - **Proibido copiar textos institucionais genéricos** (como sites da ANEEL, canais de atendimento ou convites para débito automático).
+   - Caso não exista nenhum aviso factual relevante além dos campos estruturados, retorne `null`.
 
 11. Preserve os valores e as unidades apresentados. Quando um valor estiver expresso em Wh, converta-o para kWh dividindo-o por 1.000. Atenção aos separadores numéricos: algumas faturas utilizam ponto como separador de milhar e vírgula ou ponto como separador decimal (ex.: `6.296,00` ou `6.296.00` equivalem a `6296.0`). Retorne valores numéricos com no máximo 2 casas decimais.
 
