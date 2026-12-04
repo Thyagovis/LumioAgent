@@ -39,3 +39,9 @@ class WorkerOut(BaseModel):
         default=None,
         description="Apenas avisos factuais explicitamente escritos na fatura e não cobertos pelos demais campos (ex.: bandeira tarifária, conta abaixo do valor mínimo, reclassificação, reaviso de débito). Proibido repetir dados já extraídos ou incluir opiniões, interpretações ou julgamentos.",
     )
+
+
+class AgentOut(WorkerOut):
+    is_invoice: bool = Field(
+        description="True somente se o documento recebido for uma fatura/conta de energia elétrica; False caso contrário.",
+    )

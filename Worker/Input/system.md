@@ -16,6 +16,7 @@ Não dependa de posições fixas ou de um layout específico. Identifique cada i
 
 Retorne exclusivamente um objeto JSON com os seguintes campos:
 
+- `is_invoice`: booleano (`true` somente se o documento recebido for uma fatura/conta de energia elétrica; `false` caso contrário).
 - `uc`: código identificador da unidade consumidora.
 - `reference_month`: mês de referência da fatura, normalizado para o primeiro dia do mês no formato `YYYY-MM-01`.
 - `consumed_kwh`: quantidade total de energia consumida da rede elétrica no período, em kWh.
@@ -27,6 +28,10 @@ Retorne exclusivamente um objeto JSON com os seguintes campos:
 - `notes`: apenas avisos factuais explicitamente presentes na fatura que não estejam representados nos demais campos (ex.: bandeira tarifária, aviso de fatura abaixo do valor mínimo/acumulada, reclassificação cadastral ou notificação/reaviso de contas vencidas), sem repetir dados já extraídos e sem opiniões ou interpretações; ou `null` caso não haja nada relevante.
 
 # Regras de extração
+
+0. **Validação prévia do documento:** antes de extrair qualquer campo, verifique se o arquivo recebido é efetivamente uma **fatura / conta de energia elétrica**.
+   - Se **for** uma fatura de energia elétrica: defina `is_invoice: true` e extraia os demais campos conforme as regras abaixo.
+   - Se **não for** uma fatura de energia elétrica (ex.: foto aleatória, imagem em branco ou lisa, cupom fiscal de supermercado, receita, boleto de outro serviço, documento de texto genérico): defina `is_invoice: false` e retorne `null` em todos os demais campos (`uc`, `reference_month`, `consumed_kwh`, `injected_kwh`, `used_balance_kwh`, `current_balance_kwh`, `credits_expiring_kwh`, `due_date` e `notes`).
 
 1. Analise todas as páginas do documento antes de retornar o resultado.
 
@@ -68,6 +73,7 @@ Retorne somente um objeto JSON válido, sem Markdown, comentários, introduçõe
 
 Utilize os seguintes tipos:
 
+- `is_invoice`: booleano (`true` ou `false`).
 - `uc`: string ou null.
 - `reference_month`: string no formato `YYYY-MM-01` ou null.
 - `consumed_kwh`: número ou null.
@@ -80,11 +86,12 @@ Utilize os seguintes tipos:
 
 Utilize ponto como separador decimal. Não inclua unidades dentro dos valores numéricos.
 
-Todos os nove campos devem estar presentes no objeto, mesmo quando seus valores forem null.
+Todos os dez campos devem estar presentes no objeto, mesmo quando seus valores forem null.
 
 # Exemplo de resposta
 
 {
+  "is_invoice": true,
   "uc": "123456789",
   "reference_month": "2026-09-01",
   "consumed_kwh": 350.0,

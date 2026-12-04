@@ -6,7 +6,13 @@ from pydantic_ai import BinaryContent
 from pydantic_ai.exceptions import ModelHTTPError
 
 from .AgentWorker import agent
-from Exceptions.InvoiceExecptions import FileTooLargeError, InvalidFileError, UnsupportedFileTypeError
+from .Schemas import WorkerOut
+from Exceptions.InvoiceExecptions import (
+    FileTooLargeError,
+    InvalidContentError,
+    InvalidFileError,
+    UnsupportedFileTypeError,
+)
 
 
 class AgentServices:
@@ -118,4 +124,9 @@ class AgentServices:
                 ) from exc
             raise
 
-        return result.output
+        if not result.output.is_invoice:
+            raise InvalidContentError(
+                "O conteúdo do arquivo enviado não representa uma fatura de energia elétrica."
+            )
+
+        return WorkerOut.model_validate(result.output.model_dump())
