@@ -37,5 +37,5 @@ class WorkerOut(BaseModel):
     )
     notes: str | None = Field(
         default=None,
-        description="Observações complementares relevantes da fatura não cobertas pelos demais campos (ex.: bandeira tarifária, avisos de faturamento mínimo, reavisos de débito ou inconsistências). Não repetir valores já extraídos nos outros campos.",
+        description="Apenas avisos factuais explicitamente escritos na fatura e não cobertos pelos demais campos (ex.: bandeira tarifária, conta abaixo do valor mínimo, reclassificação, reaviso de débito). Proibido repetir dados já extraídos ou incluir opiniões, interpretações ou julgamentos.",
     )
