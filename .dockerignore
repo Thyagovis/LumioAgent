@@ -1,0 +1,26 @@
+# Git & IDE
+.git
+.gitignore
+.idea
+.vscode
+.DS_Store
+
+# Ambiente virtual e caches Python
+.venv
+venv
+__pycache__
+*.py[cod]
+*.pyo
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Segredos e arquivos locais
+.env
+.env.*
+!.env.example
+test_files
+test_agent.py
+*.pdf
+*.pem
+*.key
